@@ -44,7 +44,7 @@ class World:
 HMC, PROM, HA, FORGE = "hmc.local:8144", "prom.local:9091", "ha.local:8123", "forge.local"
 VALUES = {"tg_chat": "-1001", "tg_user": "42", "tg_dev_chat": "-1002",
           "hmc_api": f"http://{HMC}", "prometheus": f"http://{PROM}", "ha_api": f"http://{HA}",
-          "forge_api": f"https://{FORGE}", "forge_owner": "mikolas"}
+          "forge_api": f"https://{FORGE}", "forge_owner": "acme"}
 
 APPS = [{"app": "hmtree", "owner": "hmc", "image": "reg/hmtree:v1", "tag": "v1", "state": "running",
          "busy": False, "containers": {"running": 1, "total": 1, "restarts": 0},

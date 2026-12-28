@@ -1,5 +1,9 @@
 # Changes
 
+## The tests use an invented forge account (2.03.6)
+
+- The backlog tests no longer name a real account. The app itself is unchanged.
+
 ## What others can do (2.03.5)
 
 - `CONTRIBUTING.md` says what anyone can do with the project and how a change gets in.

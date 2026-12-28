@@ -29,7 +29,7 @@ def test_every_verb_answers(ctx, world, agents):
         "result": [{"metric": {"instance": "hmtree"}, "value": [0, "1"]}]}})
     world.on("GET", PROM, "/api/v1/alerts", body={"status": "success", "data": {"alerts": []}})
     world.on("POST", HA, "/api/config/core/check_config", body={"result": "valid"})
-    world.on("GET", FORGE, "/api/v1/repos/issues/search?state=open&type=issues&owner=mikolas&limit=50&page=1",
+    world.on("GET", FORGE, "/api/v1/repos/issues/search?state=open&type=issues&owner=acme&limit=50&page=1",
              body=[{"number": 7, "title": "a thing", "repository": {"name": "HMC"}}])
     world.on("POST", HMC, f"{OPS}/apps/hmtree/restart", 202, {"op": 5})
     world.on("GET", HMC, f"{OPS}/apps/hmtree/operations/5", body={"state": "ok", "detail": "restarted"})
@@ -119,11 +119,11 @@ def test_ha_reload_runs_the_check_first(ctx, world):
 
 
 def test_backlog_add_and_close(ctx, world):
-    world.on("GET", FORGE, "/api/v1/repos/labmk/HMC/labels", body=[{"id": 3, "name": "todo"}])
-    world.on("POST", FORGE, "/api/v1/repos/labmk/HMC/issues", 201,
+    world.on("GET", FORGE, "/api/v1/repos/acme/HMC/labels", body=[{"id": 3, "name": "todo"}])
+    world.on("POST", FORGE, "/api/v1/repos/acme/HMC/issues", 201,
              {"number": 12, "title": "a b", "html_url": "u"})
-    world.on("PATCH", FORGE, "/api/v1/repos/labmk/HMC/issues/12", body={})
-    world.on("POST", FORGE, "/api/v1/repos/labmk/HMC/issues/12/comments", 201, {})
+    world.on("PATCH", FORGE, "/api/v1/repos/acme/HMC/issues/12", body={})
+    world.on("POST", FORGE, "/api/v1/repos/acme/HMC/issues/12/comments", 201, {})
     assert "--verify" in run(ctx, "backlog", "add", "HMC", "a b")["out"]
     out = run(ctx, "backlog", "add", "HMC", "a b", "--verify", "true")["out"]
     assert out.startswith("opened HMC#12")
