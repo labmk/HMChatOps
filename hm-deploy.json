@@ -1,0 +1,22 @@
+{
+  "contract": "1.4",
+  "name": "hmchatops",
+  "port": 8000,
+  "health": "/healthz",
+  "env": {"HMCHATOPS_DATA": "/data"},
+  "secrets": [
+    {"name": "HMCHATOPS_TG_TOKEN", "optional": true, "help": "The ChatOps bot's own BotFather token, never Home Assistant's: Telegram allows one poller per token. Empty: the bot stays idle."},
+    {"name": "HMCHATOPS_WEBHOOK_SECRET", "generate": true, "help": "Forgejo's webhook secret for the dev feed; give the same value to the repository hook."},
+    {"name": "HMCHATOPS_HMC_TOKEN", "optional": true, "help": "An HMC API token with apps.read, apps.update, apps.restart, apps.remove, host.read, host.power and agents."},
+    {"name": "HMCHATOPS_HA_TOKEN", "optional": true, "help": "A Home Assistant long-lived token, for /ha and /harestart."},
+    {"name": "HMCHATOPS_FORGE_TOKEN", "optional": true, "help": "A forge token that reads and writes issues, for /backlog."}
+  ],
+  "volumes": [{"name": "data", "mount": "/data"}],
+  "readonly_root": true,
+  "tmpfs": [{"mount": "/tmp", "size_mb": 16}],
+  "limits": {"memory": "128Mi", "cpu": "250m"},
+  "run_as": 10149,
+  "sidecars": [{"name": "bot", "command": ["python", "-m", "chatops.bot"]}],
+  "probe": {"exec": ["python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000{base}/healthz', timeout=5).status == 200 else 1)"],
+            "initial_delay": 10, "period": 30, "timeout": 10, "failures": 3}
+}

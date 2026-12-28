@@ -1,0 +1,12 @@
+/* HMChatOps' one page: what is set up, as words (hmkit blocks/ui.md "The traffic light"). */
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 40rem; margin: 0 auto; padding: 1rem 16px; }
+h1 { font-size: 1.4rem; margin: 0.5rem 0; }
+.states { list-style: none; padding: 0; margin: 1rem 0; }
+.states li { display: flex; gap: 0.75rem; align-items: baseline; padding: 0.35rem 0;
+             border-bottom: 1px solid var(--border); }
+.state { min-width: 5.5rem; padding: 0 0.5rem; border-radius: 0.4rem; font-size: 0.85rem;
+         text-align: center; color: var(--bg); }
+.state.on { background: var(--success); }
+.state.off { background: var(--warning); }
+.muted { color: var(--text-muted); font-size: 0.85rem; }
