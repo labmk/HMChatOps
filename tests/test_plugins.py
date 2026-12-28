@@ -116,7 +116,7 @@ def test_the_forms_read_what_the_bot_reads(client):
         "values": {"tg_chat": "-1001", "tg_user": "42", "tg_dev_chat": "-1002"}}
     assert client.get("/api/menu/plugins/addresses/settings", headers=GOV).json()["values"] == {
         "prometheus": VALUES["prometheus"], "ha_api": VALUES["ha_api"], "forge_api": VALUES["forge_api"],
-        "forge_owner": "mikolas"}
+        "forge_owner": "acme"}
 
 
 def test_a_form_saves_into_the_app_and_the_bot_uses_it(client):
