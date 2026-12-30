@@ -1,28 +1,26 @@
 # HMChatOps
 
-HMChatOps controls the home server from a Telegram chat. It answers commands from one person in one chat:
-host status, apps, logs, updates, Home Assistant checks, the backlog and agent sessions. A
-second chat gets a feed of what happens on the forge, without sound.
+**Monitor and manage your home server from Telegram.**
 
-It is for a household that runs HMC. It has no host access of its own: everything it changes
-goes through HMC, Home Assistant or the forge, with their own permissions.
+Check disk usage, inspect application logs and review available updates from one authorised
+chat. HMChatOps accepts commands from one configured user in that chat. It uses the permissions
+of the connected services and has no direct host access.
 
-## What you get
+## Server administration
 
-- **A menu keyboard**: groups for the host, monitoring, apps, agents and Home Assistant; a
-  command that needs an app or a session offers buttons to pick it.
-- **Read at once**: status, disk, apps, logs, probes, alerts, pending updates, HA config check.
-- **Reversible at once**: restart an app, start or stop an agent session.
-- **Confirmed**: stop, uninstall, update, Home Assistant restart and host reboot each ask for a
-  one-time code from the same person within a minute. A reboot can be cancelled without one.
-- **Backlog from the chat**: list, add, reject and close forge issues.
-- **Dev feed**: one silent line per push, pull request, issue, comment, release and branch.
-- **Nothing secret leaves**: logs are capped and scrubbed before they reach Telegram.
-- Each integration is optional: a missing one disables only its commands, and says so.
+- Check host status, alerts, app health and Home Assistant configuration. Log excerpts are limited and filtered.
+- Restart an app directly. Stopping, uninstalling or updating an app, restarting Home Assistant
+  and rebooting the host require a one-time code from the same user within a minute.
+- Cancel a pending reboot without a code.
+
+## Development tools
+
+Manage issues, start or stop agent sessions and follow pushes, reviews and releases in a
+separate silent feed. Each integration is optional. Commands explain which service is missing.
 
 ## Install
 
-HMC installs it from its App Store. Then, in HMC, give it its own BotFather token and an HMC API
+Install HMChatOps from the [HMC](https://github.com/labmk/HMC) **App Store**. Then, in HMC, give it its own BotFather token and an HMC API
 token; the chat and user ids and the service addresses are set in the app's own Plugins in HMC
 (see [operations](docs/operations.md)).
 
