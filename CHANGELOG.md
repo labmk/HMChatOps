@@ -1,5 +1,9 @@
 # Changes
 
+## Documentation (2.03.7)
+
+- Distinguish Telegram administration commands from developer tools.
+
 ## The tests use an invented forge account (2.03.6)
 
 - The backlog tests no longer name a real account. The app itself is unchanged.
