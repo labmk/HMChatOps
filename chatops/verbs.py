@@ -21,7 +21,7 @@ import re
 import secrets
 import time
 from dataclasses import dataclass, field
-from urllib.parse import quote, urlsplit
+from urllib.parse import urlsplit
 
 from . import clients, scrub
 from .clients import Unavailable
@@ -35,7 +35,6 @@ HA_DOMAINS = ["automation", "script", "scene", "template", "input_boolean", "gro
               "command_line"]
 _ENTITY = re.compile(r"^[a-z_]+\.[a-z0-9_]+$")
 _DOMAIN = re.compile(r"^[a-z_]{1,40}$")
-_REPO = re.compile(r"^[A-Za-z0-9_.-]{1,100}$")
 _APP = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 _TAG = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$")
 
@@ -46,7 +45,6 @@ class Ctx:
     hmc: clients.HMC
     prom: clients.Prometheus | None
     ha: clients.HA | None
-    forge: clients.Forge | None
     sleep: object = time.sleep
     wait: int = OP_WAIT
     pending: dict = field(default_factory=dict)
@@ -57,9 +55,7 @@ def context(values: dict, pending: dict) -> Ctx:
     origin = f"{urlsplit(aud).scheme}://{urlsplit(aud).netloc}" if aud else ""
     return Ctx(hmc=clients.HMC(values.get("hmc_api") or origin),
                prom=clients.Prometheus(values["prometheus"]) if values.get("prometheus") else None,
-               ha=clients.HA(values["ha_api"]) if values.get("ha_api") else None,
-               forge=(clients.Forge(values["forge_api"], values.get("forge_owner") or "")
-                      if values.get("forge_api") else None), pending=pending)
+               ha=clients.HA(values["ha_api"]) if values.get("ha_api") else None, pending=pending)
 
 
 def _need(svc, what: str):
@@ -237,85 +233,6 @@ def v_ha(ctx, a, u):
         ha.call("POST", f"/api/services/{a[1]}/reload", {}, timeout=120)
         return f"reloaded: {a[1]}"
     return "usage: /ha check | /ha state <entity_id> | /ha reload <domain>"
-
-
-BACKLOG_USAGE = ('usage: /backlog list [repo ...] | add <repo> "<title>" --verify CMD [--body TEXT] '
-                 '| reject <repo> "<title>" --reason WHY | close <repo>#<n> [reason]')
-
-
-def _flags(argv: list[str], allowed: tuple) -> tuple[str, dict]:
-    if not argv:
-        raise ValueError(BACKLOG_USAGE)
-    title, got, rest = argv[0], {}, argv[1:]
-    while rest:
-        flag, rest = rest[0], rest[1:]
-        if flag not in allowed or not rest:
-            raise ValueError(f"unknown flag: {flag}\n{BACKLOG_USAGE}")
-        got[flag], rest = rest[0], rest[1:]
-    return title, got
-
-
-def _repo(forge, name: str) -> str:
-    if not _REPO.match(name or ""):
-        raise ValueError(BACKLOG_USAGE)
-    return f"{quote(forge.owner)}/{quote(name)}"
-
-
-def _issue(forge, repo: str, title: str, body: str, label: str) -> dict:
-    r = _repo(forge, repo)
-    lid = next((x["id"] for x in forge.call("GET", f"/repos/{r}/labels") if x.get("name") == label), None)
-    return forge.call("POST", f"/repos/{r}/issues",
-                      {"title": title, "body": body.strip(), "labels": [lid] if lid else []})
-
-
-def v_backlog(ctx, a, u):
-    """The forge's open issues are the backlog (hmcode rules/common.md §5); there is no file."""
-    forge = _need(ctx.forge, "The forge")
-    if not a or a[0] == "list":
-        want, out, page = set(a[1:]), {}, 1
-        while page <= 20:
-            batch = forge.call("GET", f"/repos/issues/search?state=open&type=issues"
-                                      f"&owner={quote(forge.owner)}&limit=50&page={page}")
-            for i in batch:
-                r = i["repository"]["name"]
-                if not want or r in want:
-                    out.setdefault(r, []).append((i["number"], i["title"]))
-            if len(batch) < 50:
-                break
-            page += 1
-        if not out:
-            return "backlog is empty: nothing blocked or deferred"
-        lines = []
-        for r in sorted(out, key=str.lower):
-            lines.append(f"{r}: {len(out[r])} open")
-            lines += [f"  #{n:<4} {t}" for n, t in sorted(out[r])]
-        return "\n".join(lines)
-    if a[0] == "add":
-        title, f = _flags(a[2:], ("--body", "--verify"))
-        if not f.get("--verify"):
-            raise ValueError("an open item needs --verify: the one command that CLOSES it")
-        body = f.get("--body", "") + ("\n\n**verify:** *the command that closes this item; run it, "
-                                      f"and if it passes, close.*\n```sh\n{f['--verify']}\n```")
-        i = _issue(forge, a[1] if len(a) > 1 else "", title, body, "todo")
-        return f"opened {a[1]}#{i['number']}  {i['title']}\n{i.get('html_url', '')}"
-    if a[0] == "reject":
-        title, f = _flags(a[2:], ("--body", "--reason"))
-        if not f.get("--reason"):
-            raise ValueError("a rejection needs --reason (conceptual mismatch, or why it is infeasible)")
-        i = _issue(forge, a[1] if len(a) > 1 else "", title,
-                   f.get("--body", "") + f"\n\n**REJECTED:** {f['--reason']}", "rejected")
-        forge.call("PATCH", f"/repos/{_repo(forge, a[1])}/issues/{i['number']}", {"state": "closed"})
-        return f"rejected {a[1]}#{i['number']}  {i['title']}\n{i.get('html_url', '')}"
-    if a[0] == "close":
-        rest = a[1].split("#", 1) + a[2:] if len(a) > 1 and "#" in a[1] else a[1:]
-        if len(rest) < 2 or not rest[1].isdigit():
-            raise ValueError(BACKLOG_USAGE)
-        r, n, reason = _repo(forge, rest[0]), rest[1], " ".join(rest[2:])
-        if reason:
-            forge.call("POST", f"/repos/{r}/issues/{n}/comments", {"body": reason})
-        forge.call("PATCH", f"/repos/{r}/issues/{n}", {"state": "closed"})
-        return f"closed {rest[0]}#{n}"
-    return BACKLOG_USAGE
 
 
 def v_hm(ctx, a, u):
@@ -535,7 +452,6 @@ VERBS = {
     "alerts": (v_alerts, 0, "firing Prometheus alerts", None),
     "updates": (v_updates, 0, "OS updates + per-app update decision", None),
     "ha": (v_ha, 0, "check | state <entity> | reload <domain>", None),
-    "backlog": (v_backlog, 0, 'list | add <repo> "<t>" --verify CMD | reject | close <repo>#<n>', None),
     "diff": (v_hm, 0, "hm's sync.sh: runs on the host", None),
     "deploy": (v_hm, 0, "hm's sync.sh: runs on the host", None),
     "restart": (v_restart, 1, "<app>: restart through HMC", None),
@@ -559,8 +475,7 @@ def v_help(ctx: Ctx) -> str:
             f"\n  /logs <app> [n]          n defaults to {LOG_TAIL_DEFAULT}, max {LOG_TAIL_MAX}"
             "\n  /confirm <token>         answers a ⚠ command"
             "\n  /claude stop <name>      ends one session (or: /claude stop all; /codex the same)"
-            "\n  /reboot cancel           aborts a pending reboot (no confirm)"
-            '\n  /backlog add <repo> "<title>" --verify CMD')
+            "\n  /reboot cancel           aborts a pending reboot (no confirm)")
     names = app_names(ctx)
     return ("ops: commands\n\nread-only\n" + "\n".join(sorted(by[0])) +
             "\n\nreversible (runs immediately)\n" + "\n".join(sorted(by[1])) +

@@ -9,7 +9,7 @@
   the only path to the host: apps, host state, power, updates and agent sessions go through HMC's
   ops API with a scoped token.
 - **Prometheus** answers probes and alerts. **Home Assistant** answers check, state, reload and
-  restart. **The forge** holds the backlog and sends the dev feed's webhooks.
+  restart. **The forge** sends the dev feed's webhooks.
 
 ## Building blocks
 
@@ -27,7 +27,7 @@ The hook has its own container so a slow delivery cannot stall the commands.
 | `verbs.py` | The command table: name, tier, help, pre-confirm check; `/help` is generated from it |
 | `bot.py` | Poller, gates, keyboard groups, pickers |
 | `hook.py` | Forgejo webhook to one chat line, HMAC-checked |
-| `clients.py` | HTTP clients for HMC, Prometheus, Home Assistant, the forge |
+| `clients.py` | HTTP clients for HMC, Prometheus, Home Assistant |
 | `scrub.py` | Secret blanking for replies and stderr |
 | `main.py`, `sso.py` | HTTP surface; token verification |
 | `settings.py`, `runtime.py`, `hmstate.py` | The one reader of the values; the declared settings; the copy pulled from HMC |
@@ -45,7 +45,6 @@ The hook has its own container so a slow delivery cannot stall the commands.
 | claude, codex | ops `agents`, `agents/<provider>/{start,stop}` | `agents` |
 | probes, alerts | Prometheus `query`, `alerts` | none |
 | ha, harestart | Home Assistant REST | HA token |
-| backlog | Forgejo API | forge token |
 | diff, deploy | none | answered with where they run |
 
 Rules the table keeps:
@@ -70,8 +69,8 @@ as a JSON string: as a nested JSON object Telegram ignores it.
 
 ## Data and storage
 
-No database. The plugin values (ops chat, operator, dev chat, the Prometheus, Home Assistant and
-Forge addresses) are the app's own: `plugins.json` in the `data` volume, written by the web
+No database. The plugin values (ops chat, operator, dev chat, the Prometheus and Home
+Assistant addresses) are the app's own: `plugins.json` in the `data` volume, written by the web
 container with a rename, read by the bot sidecar on every update. They are ids and addresses, not
 credentials, so nothing is sealed; the tokens stay deploy secrets in HMC. The one setting left in
 HMC, the pod's address of HMC, is pulled by long poll in each container and lives in memory.

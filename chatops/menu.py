@@ -1,8 +1,8 @@
 """HMChatOps' menu: the Plugins HMC draws in this app's own card (contract 2.12, hmkit blocks/plugins.md).
 
 Plugins is `place: plugins` and holds two: Telegram (the ops chat the bot takes commands from, the operator
-it takes them from, the chat the Forgejo feed posts to) and Addresses (the Prometheus, Home Assistant and
-Forge the commands query). Each is a facts node saying what is set and a form with the values; the values are
+it takes them from, the chat the Forgejo feed posts to) and Addresses (the Prometheus and Home
+Assistant the commands query). Each is a facts node saying what is set and a form with the values; the values are
 the app's own (chatops/plugins.py), not HMC's settings. A plugin belongs to the instance, so one admin sets
 each up once, here.
 
@@ -40,12 +40,10 @@ HELP = {
     "tg_dev_chat": "Where the Forgejo feed posts (HMAlerts). Empty: the ops chat, so the feed is never lost.",
     "prometheus": "For /probes and /alerts, e.g. http://169.254.1.2:9091. Empty: those commands say it is not set up.",
     "ha_api": "For /ha and /harestart, e.g. http://192.168.15.12:8123. Empty: those commands say it is not set up.",
-    "forge_api": "For /backlog: the Forgejo origin, e.g. https://forge.example. Empty: /backlog says it is not set up.",
-    "forge_owner": "The account whose repositories /backlog lists.",
 }
 
 TELEGRAM = ("tg_chat", "tg_user", "tg_dev_chat")
-ADDRESSES = ("prometheus", "ha_api", "forge_api", "forge_owner")
+ADDRESSES = ("prometheus", "ha_api")
 
 
 def menu() -> dict:
@@ -62,7 +60,7 @@ def menu() -> dict:
                       form=[_input(k) for k in TELEGRAM])]),
             _node("plugins/addresses", "Addresses", "group", children=[
                 _node("plugins/addresses/state", "State", "facts", read=f"{p}/addresses", fields=[
-                    f("prometheus", "Prometheus"), f("ha", "Home Assistant"), f("forge", "Forge")]),
+                    f("prometheus", "Prometheus"), f("ha", "Home Assistant")]),
                 _node("plugins/addresses/settings", "Services", "form", read=f"{p}/addresses/settings",
                       submit={"method": "POST", "path": f"{p}/addresses/settings"},
                       form=[_input(k) for k in ADDRESSES])]),
@@ -91,8 +89,7 @@ def addresses_state() -> dict:
     v = settings.values()
     return {"values": {
         "prometheus": _set(v["prometheus"]),
-        "ha": f"address {_set(v['ha_api'])}, {_token('HMCHATOPS_HA_TOKEN')}",
-        "forge": f"address {_set(v['forge_api'])}, owner {_set(v['forge_owner'])}, {_token('HMCHATOPS_FORGE_TOKEN')}"}}
+        "ha": f"address {_set(v['ha_api'])}, {_token('HMCHATOPS_HA_TOKEN')}"}}
 
 
 def form_values(keys: tuple[str, ...]) -> dict:

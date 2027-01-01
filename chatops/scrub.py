@@ -16,7 +16,7 @@ import re
 import sys
 
 SECRETS = ("HMCHATOPS_TG_TOKEN", "HMCHATOPS_WEBHOOK_SECRET", "HMCHATOPS_HMC_TOKEN",
-           "HMCHATOPS_HA_TOKEN", "HMCHATOPS_FORGE_TOKEN")
+           "HMCHATOPS_HA_TOKEN")
 # Not in the deploy label: HMC mints it and puts it in the pod (spec.md §4 App state).
 MINTED = ("HMCHATOPS_HMC_APP_KEY",)
 MIN_LEN = 8        # below this an exact-value match is noise

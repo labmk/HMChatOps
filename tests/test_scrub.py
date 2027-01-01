@@ -17,7 +17,7 @@ def test_shapes_we_do_not_own():
 
 
 def test_our_own_secret_values_by_exact_match(monkeypatch):
-    monkeypatch.setenv("HMCHATOPS_FORGE_TOKEN", "plainvalue-no-keyword")
+    monkeypatch.setenv("HMCHATOPS_HA_TOKEN", "plainvalue-no-keyword")
     assert scrub.scrub("a plainvalue-no-keyword b") == "a <secret> b"
 
 

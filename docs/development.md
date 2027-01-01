@@ -10,7 +10,7 @@ python3 vendor/hmkit/tools/deploy-check hm-deploy.json
 
 ## Tests
 
-- Stand-in HMC, Prometheus, Home Assistant and forge servers (`tests/conftest.py`,
+- Stand-in HMC, Prometheus and Home Assistant servers (`tests/conftest.py`,
   `tests/hmc.py`): no network, no real chat, no person's data.
 - `test_verbs.py` pins the command set, the tiers and that every keyboard button is a command.
 - `test_scrub.py` pins what the scrub blanks.

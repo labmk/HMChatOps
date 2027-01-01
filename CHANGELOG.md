@@ -1,5 +1,10 @@
 # Changes
 
+## No backlog command (2.04.0)
+
+- `/backlog` is gone, with its button, the Forge address and owner in Plugins, and the secret
+  `HMCHATOPS_FORGE_TOKEN`. Issues are read and written on GitHub.
+
 ## Documentation (2.03.7)
 
 - Distinguish Telegram administration commands from developer tools.

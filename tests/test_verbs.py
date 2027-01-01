@@ -2,7 +2,7 @@
 reaches a service the verb does not name."""
 import time
 
-from conftest import FORGE, HA, HMC, PROM
+from conftest import HA, HMC, PROM
 
 from chatops import verbs
 
@@ -29,8 +29,6 @@ def test_every_verb_answers(ctx, world, agents):
         "result": [{"metric": {"instance": "hmtree"}, "value": [0, "1"]}]}})
     world.on("GET", PROM, "/api/v1/alerts", body={"status": "success", "data": {"alerts": []}})
     world.on("POST", HA, "/api/config/core/check_config", body={"result": "valid"})
-    world.on("GET", FORGE, "/api/v1/repos/issues/search?state=open&type=issues&owner=acme&limit=50&page=1",
-             body=[{"number": 7, "title": "a thing", "repository": {"name": "HMC"}}])
     world.on("POST", HMC, f"{OPS}/apps/hmtree/restart", 202, {"op": 5})
     world.on("GET", HMC, f"{OPS}/apps/hmtree/operations/5", body={"state": "ok", "detail": "restarted"})
     world.on("POST", HMC, f"{OPS}/host/cancel", body={"cancelled": None})
@@ -118,21 +116,6 @@ def test_ha_reload_runs_the_check_first(ctx, world):
     assert "usage" in run(ctx, "ha", "state", "not an entity")["out"]
 
 
-def test_backlog_add_and_close(ctx, world):
-    world.on("GET", FORGE, "/api/v1/repos/acme/HMC/labels", body=[{"id": 3, "name": "todo"}])
-    world.on("POST", FORGE, "/api/v1/repos/acme/HMC/issues", 201,
-             {"number": 12, "title": "a b", "html_url": "u"})
-    world.on("PATCH", FORGE, "/api/v1/repos/acme/HMC/issues/12", body={})
-    world.on("POST", FORGE, "/api/v1/repos/acme/HMC/issues/12/comments", 201, {})
-    assert "--verify" in run(ctx, "backlog", "add", "HMC", "a b")["out"]
-    out = run(ctx, "backlog", "add", "HMC", "a b", "--verify", "true")["out"]
-    assert out.startswith("opened HMC#12")
-    body = next(c[3] for c in world.calls if c[0] == "POST" and c[2].endswith("/issues"))
-    assert body["labels"] == [3] and "**verify:**" in body["body"]
-    assert run(ctx, "backlog", "close", "HMC#12", "done")["out"] == "closed HMC#12"
-    assert "usage" in run(ctx, "backlog", "close", "../x#1")["out"]
-
-
 def test_a_service_down_or_unset_is_a_sentence(ctx, world):
     world.routes.clear()
     r = run(ctx, "pods")
@@ -195,7 +178,7 @@ def test_the_verb_set_and_every_keyboard_button_are_the_house_commands():
     from chatops import bot
     assert {n: t for n, (_, t, _, _) in verbs.VERBS.items()} == {
         "status": 0, "pods": 0, "logs": 0, "disk": 0, "probes": 0, "alerts": 0, "updates": 0, "ha": 0,
-        "backlog": 0, "diff": 0, "deploy": 0, "restart": 1, "claude": 1, "codex": 1, "stop": 2,
+        "diff": 0, "deploy": 0, "restart": 1, "claude": 1, "codex": 1, "stop": 2,
         "uninstall": 2, "harestart": 2, "updatepods": 2, "reboot": 2}
     buttons = {b.lstrip("⚠ ").split()[0][1:] for rows in bot.MENUS.values() for row in rows for b in row
                if b.lstrip("⚠ ").startswith("/")}

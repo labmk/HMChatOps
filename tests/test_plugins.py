@@ -14,7 +14,7 @@ from chatops.main import create_app
 
 GOV = {"Authorization": "Bearer " + token("hmc", None), "X-HM-Actor": "mikolas"}
 JSON = {"Content-Type": "application/json"}
-KEYS = {"tg_chat", "tg_user", "tg_dev_chat", "prometheus", "ha_api", "forge_api", "forge_owner"}
+KEYS = {"tg_chat", "tg_user", "tg_dev_chat", "prometheus", "ha_api"}
 
 
 def say(sent, chat, sender, text="/pods"):
@@ -101,11 +101,10 @@ def test_the_menu_takes_the_governors_token_only(client):
 def test_the_facts_say_what_is_set_never_a_value(client, monkeypatch):
     monkeypatch.setenv("HMCHATOPS_TG_TOKEN", "123456789:" + "B" * 35)
     monkeypatch.setenv("HMCHATOPS_HA_TOKEN", "ha-value-0123456789")
-    monkeypatch.delenv("HMCHATOPS_FORGE_TOKEN", raising=False)
     tg = client.get("/api/menu/plugins/telegram", headers=GOV).json()["values"]
     ad = client.get("/api/menu/plugins/addresses", headers=GOV).json()["values"]
     assert tg == {"bot": "polling", "ops": "set", "operator": "set", "dev": "its own chat"}
-    assert ad["ha"] == "address set, token set" and ad["forge"].endswith("token not set")
+    assert ad["ha"] == "address set, token set" and set(ad) == {"prometheus", "ha"}
     text = json.dumps([tg, ad])
     for secret in ("1001", "42", "prom.local", "ha-value", "BBBB"):
         assert secret not in text
@@ -115,8 +114,7 @@ def test_the_forms_read_what_the_bot_reads(client):
     assert client.get("/api/menu/plugins/telegram/settings", headers=GOV).json() == {
         "values": {"tg_chat": "-1001", "tg_user": "42", "tg_dev_chat": "-1002"}}
     assert client.get("/api/menu/plugins/addresses/settings", headers=GOV).json()["values"] == {
-        "prometheus": VALUES["prometheus"], "ha_api": VALUES["ha_api"], "forge_api": VALUES["forge_api"],
-        "forge_owner": "acme"}
+        "prometheus": VALUES["prometheus"], "ha_api": VALUES["ha_api"]}
 
 
 def test_a_form_saves_into_the_app_and_the_bot_uses_it(client):
@@ -128,10 +126,10 @@ def test_a_form_saves_into_the_app_and_the_bot_uses_it(client):
     assert client.get("/api/menu/plugins/telegram/settings", headers=GOV).json()["values"]["tg_chat"] == "-1009"
     # the other plugin's values are kept
     r = client.post("/api/menu/plugins/addresses/settings", headers=GOV | JSON,
-                    json={"prometheus": "https://prom.example:9091", "forge_owner": "someone"})
+                    json={"prometheus": "https://prom.example:9091"})
     assert r.status_code == 200
     assert settings.value("prometheus") == "https://prom.example:9091" and settings.value("ha_api") == ""
-    assert settings.value("tg_chat") == "-1009" and settings.value("forge_owner") == "someone"
+    assert settings.value("tg_chat") == "-1009"
 
 
 def test_the_feed_goes_where_plugins_say(tmp_path, monkeypatch):
