@@ -1,14 +1,8 @@
-"""The HTTP surface: who may read what, the hook's signature, the settings HMC writes."""
-import hashlib
-import hmac
-import json
-
+"""The HTTP surface: who may read what, the settings HMC writes."""
 from conftest import auth, sign_in
 from hmc import token
 
-from chatops import hook, settings
-
-SECRET = "hook-secret-0123456789"
+from chatops import settings
 
 
 def test_health_and_contract_are_open_everything_else_is_not(client):
@@ -49,37 +43,6 @@ def test_the_page_says_what_is_set_up_never_a_value(client, monkeypatch):
     page = client.get("/", headers=auth("mikolas")).text
     assert "Home Assistant" in page and "ha-value" not in page and "not set" in page
     assert "-1001" not in page and "ha.local" not in page
-
-
-def post(client, payload, event="push", sig=None, **headers):
-    raw = json.dumps(payload).encode()
-    good = hmac.new(SECRET.encode(), raw, hashlib.sha256).hexdigest()
-    return client.post("/hook", content=raw, headers={"X-Gitea-Event": event,
-                                                      "X-Gitea-Signature": sig if sig is not None else good, **headers})
-
-
-def test_the_hook_takes_only_a_signed_body(client, monkeypatch):
-    monkeypatch.setenv("HMCHATOPS_WEBHOOK_SECRET", SECRET)
-    push = {"repository": {"full_name": "labmk/HMC"}, "ref": "refs/heads/main",
-            "pusher": {"username": "mikolas"}, "commits": [{"message": "fix: a thing\n\nbody"}]}
-    assert post(client, push, sig="0" * 64).status_code == 403 and not client.sent
-    assert post(client, push).status_code == 200
-    assert client.sent == ["⬆ labmk/HMC@main: mikolas pushed 1 commit(s): fix: a thing"]
-    r = client.post("/hook", content=b"{}", headers={"X-Gitea-Event": "push", "Authorization": SECRET})
-    assert r.status_code == 200
-    monkeypatch.delenv("HMCHATOPS_WEBHOOK_SECRET", raising=False)
-    assert post(client, {}, sig="").status_code == 403          # no secret set: every delivery refused
-
-
-def test_noisy_actions_answer_200_and_post_nothing(client, monkeypatch):
-    monkeypatch.setenv("HMCHATOPS_WEBHOOK_SECRET", SECRET)
-    r = post(client, {"action": "label_updated", "issue": {"number": 1}}, event="issues")
-    assert r.status_code == 200 and not client.sent
-
-
-def test_a_merged_pr_says_merged():
-    p = {"action": "closed", "repository": {"full_name": "r"}, "pull_request": {"number": 3, "merged": True, "title": "t"}}
-    assert hook.line("pull_request", p) == "⇄ r PR #3 merged: t"
 
 
 def test_mounted_under_the_base_path(mounted):

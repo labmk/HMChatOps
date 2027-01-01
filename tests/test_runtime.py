@@ -20,9 +20,9 @@ def test_a_value_the_code_does_not_accept_reads_as_unset():
     """A sender id that is not an id must never become one: the gate compares strings, so it would
     be a gate that opens on text."""
     runtime.use({"hmc_api": 5})
-    plugins.save({"tg_chat": "ops", "tg_user": "4 2", "tg_dev_chat": "-1002", "ha_api": "ftp://x",
+    plugins.save({"tg_chat": "ops", "tg_user": "4 2", "ha_api": "ftp://x",
                   "prometheus": "http://" + "x" * 301})
-    assert settings.values() == {k: "" for k in settings.SETTINGS} | {"tg_dev_chat": "-1002"}
+    assert settings.values() == {k: "" for k in settings.SETTINGS}
 
 
 def test_only_the_address_of_hmc_is_declared():

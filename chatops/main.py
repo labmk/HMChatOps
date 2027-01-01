@@ -1,4 +1,4 @@
-"""HMChatOps' HTTP surface: health, the contract document, the Forgejo hook and one status page.
+"""HMChatOps' HTTP surface: health, the contract document and one status page.
 
 HMChatOps runs only under HMC: the document declares `settings`, HMC
 holds the values and this process pulls them (chatops/runtime.py). The ops chat, the operator and the
@@ -7,13 +7,12 @@ the app's menu (chatops/menu.py) and sends the admin's edits to the menu routes 
 governor token. It keeps no account and decides no access: HMC's token is the only way in and its
 `apps` claim is the level.
 
-Every route but health, the contract document, static files and the hook authenticates itself
-with an hm-access/1 token (`Authorization: Bearer` or HMC's `hm_access` cookie); the hook
-authenticates with the webhook secret. Never move this into the reverse proxy: a WAN path
-reaches the app past Traefik (hmkit blocks/architecture.md).
+Every route but health, the contract document and static files authenticates itself
+with an hm-access/1 token (`Authorization: Bearer` or HMC's `hm_access` cookie). Never move this
+into the reverse proxy: a WAN path reaches the app past Traefik (hmkit blocks/architecture.md).
 
-The Telegram poller is not here: it is the `bot` sidecar (`chatops.bot`), so a slow delivery or
-a wedged hook cannot stall the commands. It pulls its own copy of the settings.
+The Telegram poller is not here: it is the `bot` sidecar (`chatops.bot`), so a slow
+request cannot stall the commands. It pulls its own copy of the settings.
 """
 from __future__ import annotations
 
@@ -21,18 +20,16 @@ import hashlib
 import json
 import os
 import time
-import urllib.parse
-import urllib.request
 from contextlib import asynccontextmanager
 from html import escape
 from pathlib import Path
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import hmstate, hook, menu, plugins, runtime, scrub, settings, sso
+from . import hmstate, menu, plugins, runtime, scrub, settings, sso
 
 # hmkit 6.02.2 (contract §1 `icon`): HMC's tile and the phone cache the icon by URL, so the path
 # carries the drawing's hash and moves when it does. StaticFiles ignores the query.
@@ -45,27 +42,9 @@ CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' 
        "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'")
 SECRET_HELP = {
     "HMCHATOPS_TG_TOKEN": "Telegram bot",
-    "HMCHATOPS_WEBHOOK_SECRET": "Forgejo hook",
     "HMCHATOPS_HMC_TOKEN": "HMC ops API",
     "HMCHATOPS_HA_TOKEN": "Home Assistant",
 }
-
-
-def _tg_send(text: str, chat: str) -> None:
-    """A feed line, silent and without link previews (hook.py says why)."""
-    token = os.environ.get("HMCHATOPS_TG_TOKEN", "").strip()
-    if not token or not chat:
-        scrub.log("feed line dropped: no Telegram token or chat set")
-        return
-    body = urllib.parse.urlencode({
-        "chat_id": chat, "text": text[:3500].replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"),
-        "parse_mode": "HTML", "disable_web_page_preview": "true", "disable_notification": "true"}).encode()
-    try:
-        with urllib.request.urlopen(f"https://api.telegram.org/bot{token}/sendMessage", body, timeout=30) as r:
-            if not json.loads(r.read()).get("ok"):
-                scrub.log("tg send not ok")
-    except Exception as e:
-        scrub.log(f"tg send failed: {type(e).__name__}: {e}")
 
 
 class NoGrant(Exception):
@@ -80,7 +59,7 @@ class SignedOut(Exception):
 
 
 def create_app(data_dir: str | Path | None = None, jwks: dict | None = None, aud: str | None = None,
-               base_path: str | None = None, send=None) -> FastAPI:
+               base_path: str | None = None) -> FastAPI:
     scrub.guard_stderr()
     data_dir = Path(data_dir or os.environ.get("HMCHATOPS_DATA", "/data"))
     data_dir.mkdir(parents=True, exist_ok=True)
@@ -95,7 +74,6 @@ def create_app(data_dir: str | Path | None = None, jwks: dict | None = None, aud
     if not jwks or not aud:
         raise SystemExit("HMCHATOPS_HMC_JWKS and HMCHATOPS_HMC_AUD are required: HMChatOps runs only under HMC")
     plugins.use(data_dir)
-    feed = send or (lambda text: _tg_send(text, (lambda v: v["tg_dev_chat"] or v["tg_chat"])(settings.values())))
 
     @asynccontextmanager
     async def lifespan(_):
@@ -231,17 +209,11 @@ def create_app(data_dir: str | Path | None = None, jwks: dict | None = None, aud
     async def menu_addresses_save(request: Request, who: str = Depends(governor)):
         return saved("addresses", menu.ADDRESSES, await json_body(request), who)
 
-    @r.post("/hook")
-    async def forgejo_hook(request: Request):
-        status, text = hook.receive(await request.body(), request.headers, feed)
-        return PlainTextResponse(text, status_code=status)
-
     @r.get("/", response_class=HTMLResponse)
     def page(_: str = Depends(person)):
-        """What is set up, as words: the bot and the feed degrade one integration at a time."""
+        """What is set up, as words: the bot degrades one integration at a time."""
         v = settings.values()
-        rows = [("Ops chat", bool(v["tg_chat"])), ("Operator", bool(v["tg_user"])),
-                ("Dev feed chat", bool(v["tg_dev_chat"]))]
+        rows = [("Ops chat", bool(v["tg_chat"])), ("Operator", bool(v["tg_user"]))]
         rows += [(label, bool(os.environ.get(k, "").strip())) for k, label in SECRET_HELP.items()]
         rows += [(settings.SETTINGS[k][2], bool(v[k])) for k in ("hmc_api", "prometheus", "ha_api")]
         items = "".join(f'<li><span class="state {"on" if ok else "off"}">{"set" if ok else "not set"}</span> '

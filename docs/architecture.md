@@ -9,7 +9,7 @@
   the only path to the host: apps, host state, power, updates and agent sessions go through HMC's
   ops API with a scoped token.
 - **Prometheus** answers probes and alerts. **Home Assistant** answers check, state, reload and
-  restart. **The forge** sends the dev feed's webhooks.
+  restart.
 
 ## Building blocks
 
@@ -17,16 +17,15 @@ One image, two containers.
 
 | Container | Command | Does |
 |---|---|---|
-| `app` | `uvicorn chatops.main:create_app` | health, the contract document, `POST /hook`, one status page |
+| `app` | `uvicorn chatops.main:create_app` | health, the contract document, the menu's routes, one status page |
 | `bot` (sidecar) | `python -m chatops.bot` | polls Telegram, the gates, the keyboard, the commands |
 
-The hook has its own container so a slow delivery cannot stall the commands.
+The bot has its own container so a slow request cannot stall the commands.
 
 | Module | Does |
 |---|---|
 | `verbs.py` | The command table: name, tier, help, pre-confirm check; `/help` is generated from it |
 | `bot.py` | Poller, gates, keyboard groups, pickers |
-| `hook.py` | Forgejo webhook to one chat line, HMAC-checked |
 | `clients.py` | HTTP clients for HMC, Prometheus, Home Assistant |
 | `scrub.py` | Secret blanking for replies and stderr |
 | `main.py`, `sso.py` | HTTP surface; token verification |
@@ -60,7 +59,7 @@ Rules the table keeps:
 
 ## Gates
 
-1. The chat must be the ops chat. Other chats are ignored and logged; the dev chat silently.
+1. The chat must be the ops chat. Other chats are ignored and logged.
 2. The sender must be the configured user id: in a group the chat id is no identity. A refused
    command is answered, so others do not think the bot is down.
 
@@ -69,7 +68,7 @@ as a JSON string: as a nested JSON object Telegram ignores it.
 
 ## Data and storage
 
-No database. The plugin values (ops chat, operator, dev chat, the Prometheus and Home
+No database. The plugin values (ops chat, operator, the Prometheus and Home
 Assistant addresses) are the app's own: `plugins.json` in the `data` volume, written by the web
 container with a rename, read by the bot sidecar on every update. They are ids and addresses, not
 credentials, so nothing is sealed; the tokens stay deploy secrets in HMC. The one setting left in
@@ -86,8 +85,7 @@ Confirm tokens live in the bot's memory and end with it.
 - Deploy label `hm-deploy.json`: uid 10149, read-only root, 128 Mi, sidecar `bot`, optional
   secrets.
 - Identity: HMC's token (`Authorization: Bearer` or the `hm_access` cookie); the level comes from
-  its `apps` claim. No token is 401, no grant 403, a signed-out page goes to HMC's sign-in. The
-  hook authenticates by the webhook secret.
+  its `apps` claim. No token is 401, no grant 403, a signed-out page goes to HMC's sign-in.
 
 ## Quality rules
 
@@ -96,4 +94,3 @@ Confirm tokens live in the bot's memory and end with it.
 - A setting the code does not accept (a non-numeric chat id) reads as unset, never as an id.
 - Logs are capped and scrubbed twice: HMC blanks the app's own secrets, this app its own and
   every secret-shaped string. Every stderr line passes the bot-token pattern.
-- The hook answers 200 to a filtered event, so ignored does not look broken in the forge.

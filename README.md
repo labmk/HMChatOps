@@ -15,8 +15,7 @@ of the connected services and has no direct host access.
 
 ## Development tools
 
-Manage issues, start or stop agent sessions and follow pushes, reviews and releases in a
-separate silent feed. Each integration is optional. Commands explain which service is missing.
+Start or stop agent sessions. Each integration is optional. Commands explain which service is missing.
 
 ## Install
 

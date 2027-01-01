@@ -1,7 +1,7 @@
 """HMChatOps' values: the app's own plugin values (contract 2.12) and the one `settings` item of the document
 (hmkit contract/spec.md §1, §4).
 
-The ops chat, the operator, the dev feed chat and the Prometheus and Home Assistant addresses are
+The ops chat, the operator and the Prometheus and Home Assistant addresses are
 the app's own plugin values (chatops/plugins.py, drawn by chatops/menu.py). `hmc_api` is how the pod reaches
 HMC and is HMC's setting.
 
@@ -18,7 +18,7 @@ import re
 from . import plugins, runtime
 
 _ID = re.compile(r"^-?\d{1,20}$")
-IDS = ("tg_chat", "tg_user", "tg_dev_chat")
+IDS = ("tg_chat", "tg_user")
 # The app's own, set in its menu (chatops/plugins.py): what the bot reads from and serves to.
 PLUGINS = plugins.KEYS
 # key: (type, default, label, help)
@@ -27,8 +27,6 @@ SETTINGS = {
                 "The Telegram chat commands are taken from (HMchatOps). A group's id starts with -100."),
     "tg_user": ("string", "", "Operator's Telegram user id",
                 "Commands are taken from this sender only: in a group the chat id is not an identity."),
-    "tg_dev_chat": ("string", "", "Dev feed chat id",
-                    "Where the Forgejo feed posts (HMAlerts). Empty: the ops chat, so the feed is never lost."),
     "hmc_api": ("url", "", "HMC address",
                 "HMC as this pod reaches it, e.g. http://169.254.1.2:8144 for a rootless pod on HMC's host. "
                 "Empty: HMC's own origin."),

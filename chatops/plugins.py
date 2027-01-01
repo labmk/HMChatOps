@@ -16,9 +16,9 @@ import json
 import os
 from pathlib import Path
 
-# The Telegram plugin (ops chat, operator, dev feed chat) and the addresses the bot
+# The Telegram plugin (ops chat, operator) and the addresses the bot
 # queries (Prometheus, Home Assistant).
-KEYS = ("tg_chat", "tg_user", "tg_dev_chat", "prometheus", "ha_api")
+KEYS = ("tg_chat", "tg_user", "prometheus", "ha_api")
 FILE = "plugins.json"
 
 _dir: Path | None = None

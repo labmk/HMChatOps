@@ -41,7 +41,7 @@ class World:
 
 
 HMC, PROM, HA = "hmc.local:8144", "prom.local:9091", "ha.local:8123"
-VALUES = {"tg_chat": "-1001", "tg_user": "42", "tg_dev_chat": "-1002",
+VALUES = {"tg_chat": "-1001", "tg_user": "42",
           "hmc_api": f"http://{HMC}", "prometheus": f"http://{PROM}", "ha_api": f"http://{HA}"}
 
 APPS = [{"app": "hmtree", "owner": "hmc", "image": "reg/hmtree:v1", "tag": "v1", "state": "running",
@@ -110,15 +110,13 @@ def held(tmp_path):
 
 @pytest.fixture
 def client(tmp_path):
-    sent = []
-    app = create_app(tmp_path, JWKS, AUD, send=sent.append)
+    app = create_app(tmp_path, JWKS, AUD)
     with TestClient(app) as c:
-        c.sent = sent
         yield c
 
 
 @pytest.fixture
 def mounted(tmp_path):
-    app = create_app(tmp_path, JWKS, AUD, base_path="/hmchatops", send=lambda t: None)
+    app = create_app(tmp_path, JWKS, AUD, base_path="/hmchatops")
     with TestClient(app) as c:
         yield c
