@@ -1,7 +1,7 @@
 """HMChatOps' menu: the Plugins HMC draws in this app's own card (contract 2.12, hmkit blocks/plugins.md).
 
 Plugins is `place: plugins` and holds two: Telegram (the ops chat the bot takes commands from, the operator
-it takes them from, the chat the Forgejo feed posts to) and Addresses (the Prometheus and Home
+it takes them from) and Addresses (the Prometheus and Home
 Assistant the commands query). Each is a facts node saying what is set and a form with the values; the values are
 the app's own (chatops/plugins.py), not HMC's settings. A plugin belongs to the instance, so one admin sets
 each up once, here.
@@ -37,12 +37,11 @@ HELP = {
                "Empty: the bot answers nobody.",
     "tg_user": "Commands are taken from this sender only: in a group the chat id is not an identity. "
                "Empty: the bot answers nobody.",
-    "tg_dev_chat": "Where the Forgejo feed posts (HMAlerts). Empty: the ops chat, so the feed is never lost.",
     "prometheus": "For /probes and /alerts, e.g. http://169.254.1.2:9091. Empty: those commands say it is not set up.",
     "ha_api": "For /ha and /harestart, e.g. http://192.168.15.12:8123. Empty: those commands say it is not set up.",
 }
 
-TELEGRAM = ("tg_chat", "tg_user", "tg_dev_chat")
+TELEGRAM = ("tg_chat", "tg_user")
 ADDRESSES = ("prometheus", "ha_api")
 
 
@@ -54,7 +53,7 @@ def menu() -> dict:
         _node("plugins", "Plugins", "group", place="plugins", children=[
             _node("plugins/telegram", "Telegram", "group", children=[
                 _node("plugins/telegram/state", "State", "facts", read=f"{p}/telegram", fields=[
-                    f("bot", "Bot"), f("ops", "Ops chat"), f("operator", "Operator"), f("dev", "Dev feed chat")]),
+                    f("bot", "Bot"), f("ops", "Ops chat"), f("operator", "Operator")]),
                 _node("plugins/telegram/settings", "Chats and operator", "form", read=f"{p}/telegram/settings",
                       submit={"method": "POST", "path": f"{p}/telegram/settings"},
                       form=[_input(k) for k in TELEGRAM])]),
@@ -76,13 +75,11 @@ def _token(name: str) -> str:
 
 
 def telegram_state() -> dict:
-    """What is set, as words, never an id: the bot idles without its token, answers nobody without both ids,
-    and the feed shares the ops chat until it has a chat of its own."""
+    """What is set, as words, never an id: the bot idles without its token, answers nobody without both ids."""
     v = settings.values()
     bot = ("idle: no bot token" if not os.environ.get("HMCHATOPS_TG_TOKEN", "").strip()
            else "polling" if v["tg_chat"] and v["tg_user"] else "polling, answers nobody until both are set")
-    return {"values": {"bot": bot, "ops": _set(v["tg_chat"]), "operator": _set(v["tg_user"]),
-                       "dev": "its own chat" if v["tg_dev_chat"] else "the ops chat"}}
+    return {"values": {"bot": bot, "ops": _set(v["tg_chat"]), "operator": _set(v["tg_user"])}}
 
 
 def addresses_state() -> dict:

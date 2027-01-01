@@ -7,8 +7,8 @@ Agents, HA. Pick a group, then a command. `◀ Main Menu` goes back. `/help` lis
 and the apps HMC knows.
 
 Only the configured person in the configured chat is answered. Anyone else in the chat gets
-"not authorised". The chat, the person and the dev feed chat are set in HMC's page of HMChatOps,
-Plugins, Telegram.
+"not authorised". The chat and the person are set in HMC's page of HMChatOps, Plugins,
+Telegram.
 
 ## Check the house
 
@@ -54,17 +54,12 @@ Device control is not here: it belongs to Home Assistant's own assistant.
 shows the list and a button per session. The Agents group shows only the providers the host
 offers.
 
-## Dev feed
-
-The dev chat gets one line per forge event, delivered silently. The bot ignores commands there.
-Without a dev chat the lines go to the ops chat.
-
 ## Set it up
 
 In HMC, open HMChatOps and its Plugins.
 
-- **Telegram**: its facts say whether the bot is polling and which of the ops chat, the operator
-  and the dev chat are set. The form holds the three ids. The bot uses a saved change from its
+- **Telegram**: its facts say whether the bot is polling and whether the ops chat and the operator
+  are set. The form holds both ids. The bot uses a saved change from its
   next message.
 - **Addresses**: facts for Prometheus and Home Assistant, with whether the Home Assistant token
   is set; the form holds the addresses.

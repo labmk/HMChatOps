@@ -1,20 +1,17 @@
 """The Plugins in the app's menu: the values the app keeps, the bot reading them, and
 the menu routes HMC calls with its governor token."""
-import hashlib
-import hmac
 import json
 import stat
 
 import hmcontract
 from conftest import VALUES, auth
-from hmc import AUD, JWKS, token
+from hmc import token
 
 from chatops import bot, plugins, runtime, settings
-from chatops.main import create_app
 
 GOV = {"Authorization": "Bearer " + token("hmc", None), "X-HM-Actor": "mikolas"}
 JSON = {"Content-Type": "application/json"}
-KEYS = {"tg_chat", "tg_user", "tg_dev_chat", "prometheus", "ha_api"}
+KEYS = {"tg_chat", "tg_user", "prometheus", "ha_api"}
 
 
 def say(sent, chat, sender, text="/pods"):
@@ -103,7 +100,7 @@ def test_the_facts_say_what_is_set_never_a_value(client, monkeypatch):
     monkeypatch.setenv("HMCHATOPS_HA_TOKEN", "ha-value-0123456789")
     tg = client.get("/api/menu/plugins/telegram", headers=GOV).json()["values"]
     ad = client.get("/api/menu/plugins/addresses", headers=GOV).json()["values"]
-    assert tg == {"bot": "polling", "ops": "set", "operator": "set", "dev": "its own chat"}
+    assert tg == {"bot": "polling", "ops": "set", "operator": "set"}
     assert ad["ha"] == "address set, token set" and set(ad) == {"prometheus", "ha"}
     text = json.dumps([tg, ad])
     for secret in ("1001", "42", "prom.local", "ha-value", "BBBB"):
@@ -112,17 +109,16 @@ def test_the_facts_say_what_is_set_never_a_value(client, monkeypatch):
 
 def test_the_forms_read_what_the_bot_reads(client):
     assert client.get("/api/menu/plugins/telegram/settings", headers=GOV).json() == {
-        "values": {"tg_chat": "-1001", "tg_user": "42", "tg_dev_chat": "-1002"}}
+        "values": {"tg_chat": "-1001", "tg_user": "42"}}
     assert client.get("/api/menu/plugins/addresses/settings", headers=GOV).json()["values"] == {
         "prometheus": VALUES["prometheus"], "ha_api": VALUES["ha_api"]}
 
 
 def test_a_form_saves_into_the_app_and_the_bot_uses_it(client):
     r = client.post("/api/menu/plugins/telegram/settings", headers=GOV | JSON,
-                    json={"tg_chat": "-1009", "tg_user": "8", "tg_dev_chat": ""})
+                    json={"tg_chat": "-1009", "tg_user": "8"})
     assert r.status_code == 200 and r.json()["ok"]
     assert settings.value("tg_chat") == "-1009" and settings.value("tg_user") == "8"
-    assert settings.value("tg_dev_chat") == ""                    # emptied: the feed shares the ops chat
     assert client.get("/api/menu/plugins/telegram/settings", headers=GOV).json()["values"]["tg_chat"] == "-1009"
     # the other plugin's values are kept
     r = client.post("/api/menu/plugins/addresses/settings", headers=GOV | JSON,
@@ -130,25 +126,6 @@ def test_a_form_saves_into_the_app_and_the_bot_uses_it(client):
     assert r.status_code == 200
     assert settings.value("prometheus") == "https://prom.example:9091" and settings.value("ha_api") == ""
     assert settings.value("tg_chat") == "-1009"
-
-
-def test_the_feed_goes_where_plugins_say(tmp_path, monkeypatch):
-    """The Forgejo feed reads the dev chat, else the ops chat, through the same reader as the bot."""
-    from fastapi.testclient import TestClient
-    from chatops import main
-    sent = []
-    monkeypatch.setattr(main, "_tg_send", lambda text, chat: sent.append(chat))
-    monkeypatch.setenv("HMCHATOPS_WEBHOOK_SECRET", "hook-secret-0123456789")
-    raw = json.dumps({"repository": {"full_name": "labmk/HMC"}, "ref": "refs/heads/main",
-                      "pusher": {"username": "mikolas"}, "commits": [{"message": "fix: a thing"}]}).encode()
-    sig = hmac.new(b"hook-secret-0123456789", raw, hashlib.sha256).hexdigest()
-    head = {"X-Gitea-Event": "push", "X-Gitea-Signature": sig}
-    with TestClient(create_app(tmp_path, JWKS, AUD)) as c:
-        plugins.put(tg_dev_chat="-77")
-        assert c.post("/hook", content=raw, headers=head).status_code == 200
-        plugins.put(tg_dev_chat="")
-        assert c.post("/hook", content=raw, headers=head).status_code == 200
-    assert sent == ["-77", "-1001"]
 
 
 def test_a_value_the_bot_would_not_accept_is_refused_where_it_is_typed(client):

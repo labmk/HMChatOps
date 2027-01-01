@@ -14,7 +14,7 @@ settings.
 
 | Plugin | Holds | Empty |
 |---|---|---|
-| Telegram | ops chat, operator (the one sender), dev feed chat | no ops chat or operator: the bot answers nobody; no dev chat: the feed goes to the ops chat |
+| Telegram | ops chat, operator (the one sender) | the bot answers nobody |
 | Addresses | Prometheus, Home Assistant | that integration's commands say they are not set up |
 
 Each plugin shows its state as words, never an id. A change is read by the bot on its next
@@ -29,7 +29,6 @@ http or https) is refused where it is typed.
 | Secret | For | Missing |
 |---|---|---|
 | `HMCHATOPS_TG_TOKEN` | the bot's own BotFather token | bot stays idle |
-| `HMCHATOPS_WEBHOOK_SECRET` | the forge webhook (generated) | hook refuses deliveries |
 | `HMCHATOPS_HMC_TOKEN` | HMC API token: `apps.read apps.update apps.restart apps.remove host.read host.power agents` | host and app commands off |
 | `HMCHATOPS_HA_TOKEN` | Home Assistant long-lived token | `/ha`, `/harestart` off |
 
@@ -37,10 +36,6 @@ Never reuse Home Assistant's bot token: two pollers steal each other's updates.
 
 **Telegram**: disable privacy mode in BotFather, or the keyboard's group labels do not arrive in
 a group. To find a new group's id, add the bot and read the `SEEN … chat id=` line in its log.
-
-**Forge webhook**: point it at the app's `/hook` with the same secret. To change the secret,
-create a new hook and delete the old one: a PATCH can keep signing with the old secret. Test with
-the forge's hook test and read the app's log.
 
 ## Backup and restore
 

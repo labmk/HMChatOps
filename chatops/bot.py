@@ -1,13 +1,12 @@
 """The Telegram poller: gates, the tree keyboard and the pickers, then `verbs.handle`.
 
-It runs as the pod's `bot` sidecar (docs/architecture.md): the web container serves the hook, so a wedged webhook cannot stall the commands.
+It runs as the pod's `bot` sidecar (docs/architecture.md), so a slow request to the web container cannot stall the commands.
 
 What it keeps, each for its reason:
 
 - **Two gates.** The chat must be the ops chat and the sender the operator: in a group the chat
   id is no identity, anyone added inherits the surface. A refused command says so in the chat,
-  so other members do not take the bot for down; the dev chat (where the hook posts with this
-  same token) is ignored quietly.
+  so other members do not take the bot for down; another chat is ignored and logged.
 - **Its own bot token**, never Home Assistant's: Telegram allows one `getUpdates` consumer per
   token, and two pollers steal each other's updates. The poller stays idle while
   `HMCHATOPS_TG_TOKEN` is empty.
@@ -208,13 +207,13 @@ class Bot:
     def update(self, upd: dict) -> None:
         """One update through the two gates."""
         c = self.cfg()
-        chat, operator, dev = c["tg_chat"], c["tg_user"], c["tg_dev_chat"]
+        chat, operator = c["tg_chat"], c["tg_user"]
         msg = upd.get("message") or upd.get("edited_message") or {}
         chat_id = str((msg.get("chat") or {}).get("id", ""))
         if not chat or chat_id != chat:
-            if chat_id and chat_id != dev:
+            if chat_id:
                 scrub.log(f"IGNORED message from non-allowlisted chat id={chat_id}")
-            elif not chat_id:
+            else:
                 # Privacy mode drops plain text in groups, so a new group's id is found from any
                 # update shape: add the bot and read this line.
                 for k in ("my_chat_member", "chat_member", "channel_post", "callback_query"):
@@ -289,8 +288,7 @@ def main() -> None:
     if not runtime.wait_copied(FIRST_COPY_WAIT):
         scrub.log(f"hmchatops bot: no copy from HMC after {FIRST_COPY_WAIT} s, starting on what is held")
     c = settings.values()
-    scrub.log(f"hmchatops bot starting, ops chat={c['tg_chat'] or '(unset)'}, "
-              f"dev chat={c['tg_dev_chat'] or '(unset: the feed shares the ops chat)'}")
+    scrub.log(f"hmchatops bot starting, ops chat={c['tg_chat'] or '(unset)'}")
     if ensure_photo(token, data / "telegram-photo"):
         scrub.log("hmchatops bot: profile photo set to the app's icon")
     Bot(token).run()

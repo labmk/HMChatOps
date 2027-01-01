@@ -21,8 +21,6 @@ def test_the_ops_chat_and_the_operator_only(tg):
     b, sent = tg
     b.update(msg("/pods", chat="-1009"))
     assert not sent                                    # another chat: ignored, logged
-    b.update(msg("/pods", chat="-1002"))
-    assert not sent                                    # the dev chat: ignored quietly
     b.update(msg("/pods", sender="7"))
     assert len(sent) == 1 and "not authorised" in sent[0][1]["text"]
     b.update(msg("/pods"))

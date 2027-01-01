@@ -1,5 +1,10 @@
 # Changes
 
+## No dev feed (2.05.0)
+
+- The forge's feed in Telegram is gone, with its webhook address, the dev feed chat in Plugins
+  and the secret `HMCHATOPS_WEBHOOK_SECRET`. Repository activity is followed in GitHub's own app.
+
 ## No backlog command (2.04.0)
 
 - `/backlog` is gone, with its button, the Forge address and owner in Plugins, and the secret

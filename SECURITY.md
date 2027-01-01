@@ -13,7 +13,7 @@ Only the newest version receives fixes.
 
 - The bot answers one person in one chat. Both ids are set in HMC, and every other message is ignored.
 - Stop, uninstall, update, restart of Home Assistant and reboot need a one-time code from the same person.
-- The app has no rights on the host. HMC, Home Assistant and the forge each check what they are asked.
+- The app has no rights on the host. HMC and Home Assistant each check what they are asked.
 - Logs are cut to a length and cleaned of secrets before they go to Telegram.
 - Tokens stay in HMC's store and reach the app as environment values. They are never shown or logged.
 - Every web page needs the sign-in token that HMC issues.
