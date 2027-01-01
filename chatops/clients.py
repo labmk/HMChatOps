@@ -1,5 +1,5 @@
-"""The pod's reach: HTTP to HMC's ops API (agent sessions included), Prometheus, Home Assistant
-and the forge. Nothing here runs a command or touches a file outside /data.
+"""The pod's reach: HTTP to HMC's ops API (agent sessions included), Prometheus and Home
+Assistant. Nothing here runs a command or touches a file outside /data.
 
 Each call returns parsed JSON or raises `Unavailable` with a sentence a verb can print. A
 credential never appears in that sentence: `scrub` runs over every reply anyway, and the token
@@ -94,20 +94,4 @@ class HA:
                      "Home Assistant")
         if st >= 300:
             raise Unavailable(f"Home Assistant {path}: HTTP {st} {_error(d)}".rstrip())
-        return d
-
-
-class Forge:
-    """Forgejo's API under a token that may read and write issues (`HMCHATOPS_FORGE_TOKEN`)."""
-
-    def __init__(self, base: str, owner: str):
-        self.base, self.owner = base.rstrip("/") + "/api/v1", owner
-
-    def call(self, method: str, path: str, body=None):
-        tok = _secret("FORGE_TOKEN")
-        if not tok:
-            raise Unavailable("forge token not set: give HMCHATOPS_FORGE_TOKEN in HMC")
-        st, d = http(method, self.base + path, body, {"Authorization": f"token {tok}"}, what="the forge")
-        if st >= 300:
-            raise Unavailable(f"forge {path.split('?')[0]}: HTTP {st} {_error(d)}".rstrip())
         return d

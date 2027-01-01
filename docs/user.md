@@ -54,14 +54,6 @@ Device control is not here: it belongs to Home Assistant's own assistant.
 shows the list and a button per session. The Agents group shows only the providers the host
 offers.
 
-## Backlog
-
-- `/backlog list [repo ...]`: open issues per repository.
-- `/backlog add <repo> "<title>" --verify CMD [--body TEXT]`: an issue with the command that
-  closes it.
-- `/backlog reject <repo> "<title>" --reason WHY`: a closed, rejected issue.
-- `/backlog close <repo>#<n> [reason]`.
-
 ## Dev feed
 
 The dev chat gets one line per forge event, delivered silently. The bot ignores commands there.
@@ -74,8 +66,8 @@ In HMC, open HMChatOps and its Plugins.
 - **Telegram**: its facts say whether the bot is polling and which of the ops chat, the operator
   and the dev chat are set. The form holds the three ids. The bot uses a saved change from its
   next message.
-- **Addresses**: facts for Prometheus, Home Assistant and the forge, with whether each token is
-  set; the form holds the addresses and the forge owner whose repositories `/backlog` lists.
+- **Addresses**: facts for Prometheus and Home Assistant, with whether the Home Assistant token
+  is set; the form holds the addresses.
 
 A command whose address is empty says it is not set up. The tokens are set in HMC's Secrets.
 

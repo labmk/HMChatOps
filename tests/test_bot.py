@@ -59,8 +59,8 @@ def test_curly_quotes_from_a_phone_still_group(tg, monkeypatch):
     b, _ = tg
     seen = []
     monkeypatch.setattr(b, "ask", lambda verb, args, who, token=None: seen.append(args) or {"out": "x"})
-    b.update(msg("/backlog add HMC “two words” --verify ‘true’"))
-    assert seen[-1] == ["add", "HMC", "two words", "--verify", "true"]
+    b.update(msg("/claude session “two words” ‘x’"))
+    assert seen[-1] == ["session", "two words", "x"]
 
 
 def test_the_session_picker_uses_names_stop_takes(tg, agents):
@@ -84,7 +84,7 @@ def test_the_agents_menu_shows_what_the_host_offers(tg, world, agents):
     listing.update(available=False, providers=[])
     b.update(msg("🤖 Agents"))
     assert "No agent sessions on this host" in sent[-1][1]["text"]
-    assert json.loads(sent[-1][1]["reply_markup"])["keyboard"][0] == ["/backlog"]
+    assert json.loads(sent[-1][1]["reply_markup"])["keyboard"] == [bot.BACK]
 
 
 def test_a_reply_leaves_no_token(tg, monkeypatch):

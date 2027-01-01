@@ -48,7 +48,6 @@ SECRET_HELP = {
     "HMCHATOPS_WEBHOOK_SECRET": "Forgejo hook",
     "HMCHATOPS_HMC_TOKEN": "HMC ops API",
     "HMCHATOPS_HA_TOKEN": "Home Assistant",
-    "HMCHATOPS_FORGE_TOKEN": "Forge issues",
 }
 
 
@@ -244,7 +243,7 @@ def create_app(data_dir: str | Path | None = None, jwks: dict | None = None, aud
         rows = [("Ops chat", bool(v["tg_chat"])), ("Operator", bool(v["tg_user"])),
                 ("Dev feed chat", bool(v["tg_dev_chat"]))]
         rows += [(label, bool(os.environ.get(k, "").strip())) for k, label in SECRET_HELP.items()]
-        rows += [(settings.SETTINGS[k][2], bool(v[k])) for k in ("hmc_api", "prometheus", "ha_api", "forge_api")]
+        rows += [(settings.SETTINGS[k][2], bool(v[k])) for k in ("hmc_api", "prometheus", "ha_api")]
         items = "".join(f'<li><span class="state {"on" if ok else "off"}">{"set" if ok else "not set"}</span> '
                         f'{escape(label)}</li>' for label, ok in rows)
         return (f'<!doctype html><html lang="en"><head><meta charset="utf-8">'

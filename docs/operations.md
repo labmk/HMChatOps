@@ -15,7 +15,7 @@ settings.
 | Plugin | Holds | Empty |
 |---|---|---|
 | Telegram | ops chat, operator (the one sender), dev feed chat | no ops chat or operator: the bot answers nobody; no dev chat: the feed goes to the ops chat |
-| Addresses | Prometheus, Home Assistant, Forge, Forge owner | that integration's commands say they are not set up |
+| Addresses | Prometheus, Home Assistant | that integration's commands say they are not set up |
 
 Each plugin shows its state as words, never an id. A change is read by the bot on its next
 message, no restart: the web container writes the file and the bot sidecar reads it on every
@@ -32,7 +32,6 @@ http or https) is refused where it is typed.
 | `HMCHATOPS_WEBHOOK_SECRET` | the forge webhook (generated) | hook refuses deliveries |
 | `HMCHATOPS_HMC_TOKEN` | HMC API token: `apps.read apps.update apps.restart apps.remove host.read host.power agents` | host and app commands off |
 | `HMCHATOPS_HA_TOKEN` | Home Assistant long-lived token | `/ha`, `/harestart` off |
-| `HMCHATOPS_FORGE_TOKEN` | forge token that reads and writes issues | `/backlog` off |
 
 Never reuse Home Assistant's bot token: two pollers steal each other's updates.
 

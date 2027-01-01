@@ -39,7 +39,7 @@ MENUS = {
     "🖥 OS": [["/status", "/disk"], ["/updates"], ["⚠ /reboot", "/reboot cancel"], BACK],
     "📊 Mon&Diag": [["/probes", "/alerts"], ["/diff"], BACK],
     "📦 Pods": [["/pods", "/logs"], ["/restart", "/updatepods"], ["⚠ /stop", "⚠ /uninstall"], BACK],
-    "🤖 Agents": [["/claude session", "/claude list"], ["/claude stop", "/backlog"],
+    "🤖 Agents": [["/claude session", "/claude list"], ["/claude stop"],
                   ["/codex session", "/codex list"], ["/codex stop"], BACK],
     "🏠 HA": [["/ha check", "/ha reload"], ["⚠ /harestart"], BACK],
 }
@@ -137,13 +137,13 @@ class Bot:
 
     def agents_menu(self) -> tuple[str, list]:
         """The Agents group from what HMC says this host offers: a house without Codex sees no
-        Codex buttons, one without a sessions backend sees only /backlog. HMC down: all of them."""
+        Codex buttons, one without a sessions backend sees no buttons. HMC down: all of them."""
         provs = verbs.agent_providers(self.ctx())
         if provs is None:
             return "🤖 Agents: pick a command (HMC did not answer).", MENUS["🤖 Agents"]
         rows = [r for p in provs for r in ([f"/{p} session", f"/{p} list"], [f"/{p} stop"])]
         note = "" if provs else " No agent sessions on this host."
-        return f"🤖 Agents: pick a command.{note}", rows + [["/backlog"], BACK]
+        return f"🤖 Agents: pick a command.{note}", rows + [BACK]
 
     def handle(self, text: str, who: str) -> None:
         text = text.strip()

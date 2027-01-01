@@ -16,11 +16,10 @@ from chatops import clients, plugins, runtime, verbs  # noqa: E402
 from chatops.main import create_app  # noqa: E402
 
 HMC_TOKEN = "hmc_" + "t" * 43
-FORGE_TOKEN = "forge-token-0123456789"
 
 
 class World:
-    """Stand-ins for HMC's ops API, Prometheus, Home Assistant and the forge, behind
+    """Stand-ins for HMC's ops API, Prometheus and Home Assistant, behind
     clients.http. A route is (method, host, path with query) -> (status, body) or a function."""
 
     def __init__(self):
@@ -41,10 +40,9 @@ class World:
         return out(body) if callable(out) else (status, out)
 
 
-HMC, PROM, HA, FORGE = "hmc.local:8144", "prom.local:9091", "ha.local:8123", "forge.local"
+HMC, PROM, HA = "hmc.local:8144", "prom.local:9091", "ha.local:8123"
 VALUES = {"tg_chat": "-1001", "tg_user": "42", "tg_dev_chat": "-1002",
-          "hmc_api": f"http://{HMC}", "prometheus": f"http://{PROM}", "ha_api": f"http://{HA}",
-          "forge_api": f"https://{FORGE}", "forge_owner": "acme"}
+          "hmc_api": f"http://{HMC}", "prometheus": f"http://{PROM}", "ha_api": f"http://{HA}"}
 
 APPS = [{"app": "hmtree", "owner": "hmc", "image": "reg/hmtree:v1", "tag": "v1", "state": "running",
          "busy": False, "containers": {"running": 1, "total": 1, "restarts": 0},
@@ -63,7 +61,6 @@ def world(monkeypatch):
     monkeypatch.setattr(clients, "http", w.http)
     monkeypatch.setenv("HMCHATOPS_HMC_TOKEN", HMC_TOKEN)
     monkeypatch.setenv("HMCHATOPS_HA_TOKEN", "ha-token-0123456789")
-    monkeypatch.setenv("HMCHATOPS_FORGE_TOKEN", FORGE_TOKEN)
     w.on("GET", HMC, "/_hmc/api/ops/apps", body={"apps": APPS})
     return w
 

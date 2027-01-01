@@ -21,7 +21,7 @@ def test_a_value_the_code_does_not_accept_reads_as_unset():
     be a gate that opens on text."""
     runtime.use({"hmc_api": 5})
     plugins.save({"tg_chat": "ops", "tg_user": "4 2", "tg_dev_chat": "-1002", "ha_api": "ftp://x",
-                  "forge_api": "x" * 301})
+                  "prometheus": "http://" + "x" * 301})
     assert settings.values() == {k: "" for k in settings.SETTINGS} | {"tg_dev_chat": "-1002"}
 
 

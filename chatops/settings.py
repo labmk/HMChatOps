@@ -1,7 +1,7 @@
 """HMChatOps' values: the app's own plugin values (contract 2.12) and the one `settings` item of the document
 (hmkit contract/spec.md §1, §4).
 
-The ops chat, the operator, the dev feed chat and the Prometheus, Home Assistant and Forge addresses are
+The ops chat, the operator, the dev feed chat and the Prometheus and Home Assistant addresses are
 the app's own plugin values (chatops/plugins.py, drawn by chatops/menu.py). `hmc_api` is how the pod reaches
 HMC and is HMC's setting.
 
@@ -34,8 +34,6 @@ SETTINGS = {
                 "Empty: HMC's own origin."),
     "prometheus": ("url", "", "Prometheus", "For /probes and /alerts, e.g. http://169.254.1.2:9091."),
     "ha_api": ("url", "", "Home Assistant", "For /ha and /harestart, e.g. http://192.168.15.12:8123."),
-    "forge_api": ("url", "", "Forge", "For /backlog: the Forgejo origin, e.g. https://forge.example."),
-    "forge_owner": ("string", "", "Forge owner", "The account whose repositories /backlog lists."),
 }
 
 
